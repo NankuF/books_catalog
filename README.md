@@ -22,6 +22,16 @@
 - добавление книги (upload_book)
 - удаление книги (delete_book)
 
+Пользователь - User:
+- id
+- email
+- hashed_password
+- role
+- is_active
+- created_at
+- updated_at
+
+
 Автор - Author:
 - id
 - slug - для url (необязательно)

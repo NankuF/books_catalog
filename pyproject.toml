@@ -14,3 +14,94 @@ dependencies = [
     "sqlalchemy>=2.0.48",
     "uvicorn[standard]>=0.41.0",
 ]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.15.4",
+]
+
+
+[tool.ruff]
+# Целевая версия Python
+target-version = "py312"
+# Длина строки (согласовано с Black)
+line-length = 100
+# Исключаемые пути
+exclude = [
+    ".git",
+    ".venv",
+    "__pycache__",
+    "alembic/versions",  # Миграции часто содержат сгенерированный код
+]
+
+[tool.ruff.lint]
+# Выбор наборов правил
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # Pyflakes (unused imports, undefined names)
+    "I",    # isort (сортировка импортов)
+    "N",    # pep8-naming (именование классов, переменных)
+    "UP",   # pyupgrade (автоматическое обновление синтаксиса под py3.11)
+    "ASYNC",# flake8-async (правила для asyncio)
+    "S",    # flake8-bandit (безопасность)
+    "BLE",  # flake8-blind-except (запрет bare except)
+    "B",    # flake8-bugbear (распространенные ошибки)
+    "A",    # flake8-builtins (не затенять встроенные имена)
+    "C4",   # flake8-comprehensions (оптимизация списковых включений)
+    "T10",  # flake8-debugger (запрет pdb/ipdb в коде)
+    "ISC",  # flake8-implicit-str-concat (неявная конкатенация строк)
+    "ICN",  # flake8-import-conventions (стандартные алиасы импортов)
+    "Q",    # flake8-quotes (стиль кавычек)
+    "RUF",  # Ruff-specific правила
+    "TID",  # flake8-tidy-imports (запрет относительных импортов)
+    "ERA",  # eradicate (закомментированный код)
+    "PL",   # Pylint (дополнительные проверки)
+    "PERF", # Perflint (производительность)
+    "PTH",  # flake8-use-pathlib (использовать pathlib вместо os.path)
+    "FA",   # flake8-future-annotations (отложенные аннотации типов)
+]
+
+# Игнорируемые правила (настраивается под проект)
+ignore = [
+    "PLR0913",  # Too many arguments (для FastAPI эндпоинтов это норма)
+    "PLR2004",  # Magic value used in comparison (часто ложные срабатывания)
+    "S101",     # Use of assert detected (assert полезен в тестах и Pydantic)
+    "ASYNC109", # Async function definition with timeout (часто ложное срабатывание)
+]
+
+# # Игнорирование правил для конкретных файлов
+[tool.ruff.lint.per-file-ignores]
+# Игнорировать неисопользуемые импорты в __init__.py (нужно для alembic)
+"__init__.py" = ["F401"]
+"alembic/versions/*.py" = ["E501"]
+"tests/**/*.py" = ["S101", "PLR2004"]
+# Игнорировать RUF002 во всех Python файлах (так как docstring везде на русском)
+"*.py" = ["RUF002"]
+# Игнорировать отсутствие импорта для моделей (подгружаются как "Book" в Base.metadata)
+"app/models/*.py" = ["F821"]
+
+[tool.ruff.lint.isort]
+# Группировка импортов: сначала стандартная библиотека, потом сторонние, потом локальные
+known-first-party = ["app"]
+known-third-party = ["sqlalchemy", "fastapi", "pydantic", "aiohttp"]
+# Разделение групп пустой строкой
+section-order = ["future", "standard-library", "third-party", "first-party", "local-folder"]
+# Объединение импортов из одного модуля: from foo import a, b (вместо двух строк)
+combine-as-imports = true
+# Форсировать сортировку по алфавиту внутри секций
+force-sort-within-sections = true
+# Использовать одинарные кавычки для импортов
+force-single-line = false
+
+[tool.ruff.format]
+# Использовать двойные кавычки для строк
+quote-style = "double"
+# Отступы: 4 пробела
+indent-style = "space"
+# Перенос строк в конце файла
+skip-magic-trailing-comma = false
+# Автоматическое определение переноса строк (LF/CRLF)
+line-ending = "auto"
+# Форматирование docstrings (сохранять как есть или приводить к стандарту)
+docstring-code-format = true

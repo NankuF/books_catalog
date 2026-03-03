@@ -36,6 +36,7 @@ check-uv:
 # Установка первичных зависимостей для FastAPI
 pre-deps:
 	@echo "Установка первичных зависимостей для FastAPI..."
+	@uv add --dev ruff
 	@uv add \
 	uvicorn[standard] \
 	fastapi[standard] \
@@ -66,7 +67,8 @@ create-dirs:
 		./app/config.py \
 		./app/models/__init__.py \
 		./app/routers/__init__.py \
-		./app/utils/__init__.py
+		./app/utils/__init__.py \
+		./app/utils/mixins.py
 	@cp ./makefile_templates/dockerignore.template .dockerignore
 	@cp ./makefile_templates/gitignore.template .gitignore
 	@echo "Структура проекта создана"
