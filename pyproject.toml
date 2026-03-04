@@ -74,6 +74,7 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 # Игнорировать неисопользуемые импорты в __init__.py (нужно для alembic)
 "__init__.py" = ["F401"]
+"app/migrations/env.py" = ["F401", "ERA001", "I001"]
 "alembic/versions/*.py" = ["E501"]
 "tests/**/*.py" = ["S101", "PLR2004"]
 # Игнорировать RUF002 во всех Python файлах (так как docstring везде на русском)
