@@ -3,8 +3,8 @@ from sqlalchemy.orm import DeclarativeBase
 
 from app.config import PG_DATABASE_URL
 
-async_engine = create_async_engine(PG_DATABASE_URL)
-async_session_maker = async_sessionmaker(async_engine, class_=AsyncSession)
+async_engine = create_async_engine(PG_DATABASE_URL, echo=True)
+async_session_maker = async_sessionmaker(async_engine, class_=AsyncSession, expire_on_commit=False)
 
 
 async def get_async_session():

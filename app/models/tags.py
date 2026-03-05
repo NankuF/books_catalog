@@ -12,6 +12,6 @@ class Tag(Base, IdMixin, TimestampMixin, IsActiveMixin):
     """
 
     __tablename__ = "tags"
-    title: Mapped[str] = mapped_column(String(100), index=True, nullable=False)
+    title: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)
 
     books: Mapped[list["Book"]] = relationship("Book", secondary=books_tags, back_populates="tags")

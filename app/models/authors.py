@@ -12,8 +12,8 @@ class Author(Base, IdMixin, TimestampMixin, IsActiveMixin):
     """
 
     __tablename__ = "authors"
-    name: Mapped[str] = mapped_column(String, index=True, nullable=False)
-    description: Mapped[str] = mapped_column(String, default="", nullable=False)
+    name: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    description: Mapped[str] = mapped_column(String(1000), default="", nullable=False)
 
     books: Mapped[list["Book"]] = relationship(
         "Book", secondary=authors_books, back_populates="authors"

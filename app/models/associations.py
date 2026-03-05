@@ -8,7 +8,7 @@ from app.database import Base
 # Эффективно (загрузит авторов сразу)
 # books = await session.scalars(select(Book).options(selectinload(Book.authors))
 authors_books = Table(
-    "author_books",
+    "authors_books",
     Base.metadata,
     Column(
         "author_id",

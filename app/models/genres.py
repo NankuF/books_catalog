@@ -12,7 +12,7 @@ class Genre(Base, IdMixin, TimestampMixin, IsActiveMixin):
     """
 
     __tablename__ = "genres"
-    title: Mapped[str] = mapped_column(String(100), index=True, nullable=False)
+    title: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)
 
     books: Mapped[list["Book"]] = relationship(
         "Book", secondary=books_genres, back_populates="genres"

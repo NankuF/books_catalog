@@ -1,5 +1,5 @@
 from sqlalchemy import Boolean, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 from app.utils.mixins import IdMixin, IsActiveMixin, TimestampMixin
@@ -16,3 +16,5 @@ class User(Base, IdMixin, TimestampMixin, IsActiveMixin):
     role: Mapped[str] = mapped_column(String(50), default="user", nullable=False)
     is_superuser: Mapped[bool] = mapped_column(Boolean, default=False)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    reviews: Mapped[list["Review"]] = relationship("Review", back_populates="user")

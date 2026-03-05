@@ -24,3 +24,5 @@ class Book(Base, IdMixin, TimestampMixin, IsActiveMixin):
         "Genre", secondary=books_genres, back_populates="books"
     )
     tags: Mapped[list["Tag"]] = relationship("Tag", secondary=books_tags, back_populates="books")
+
+    reviews: Mapped[list["Review"]] = relationship("Review", back_populates="book")

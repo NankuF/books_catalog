@@ -3,7 +3,9 @@
 		check-uv \
 		pre-deps \
 		create-dirs\
-		run
+		run \
+		clear_db \
+		seed_db
 
 # Переменные
 UV_INSTALL_SCRIPT := curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -45,7 +47,9 @@ pre-deps:
 	alembic \
 	asyncpg \
 	python-dotenv \
-	python-multipart
+	python-multipart \
+	passlib \
+	pyjwt
 	@echo "Зависимости установлены"
 
 # Создание базовой структуры проекта
@@ -54,7 +58,8 @@ create-dirs:
 	@mkdir -p \
 		./app \
 		./app/models \
-		./app/routers \
+		./app/schemas \
+		./app/api/v1 \
 		./app/utils
 	@rm -f main.py
 	@touch \
@@ -62,11 +67,12 @@ create-dirs:
 		docker-compose.yml \
 		./app/__init__.py \
 		./app/main.py \
-		./app/schemas.py \
 		./app/database.py \
 		./app/config.py \
 		./app/models/__init__.py \
-		./app/routers/__init__.py \
+		./app/schemas/__init__.py \
+		./app/api/__init__.py \
+		./app/api/v1/__init__.py \
 		./app/utils/__init__.py \
 		./app/utils/mixins.py
 	@cp ./makefile_templates/dockerignore.template .dockerignore
@@ -88,5 +94,14 @@ init: check-makefile_templates check-uv
 
 # Запуск dev
 run:
-	@echo "→ Запуск сервера разработки..."
+	@echo "Запуск сервера разработки..."
 	@uv run uvicorn app.main:app --reload --port 8001
+
+# Очистка таблицы БД
+clear_db:
+	@echo "Очистка таблиц базы данных..."
+	@uv run python -m app.scripts.clear_tables
+
+seed_db:
+	@echo "Наполнение таблиц базы данных..."
+	@uv run python -m app.scripts.create_data

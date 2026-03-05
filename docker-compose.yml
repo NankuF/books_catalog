@@ -20,24 +20,25 @@ services:
     networks:
       - books_catalog_network
 
-  # todo-service:
-  #   build:
-  #     context: .
-  #     dockerfile: Dockerfile
-  #   restart: always
-  #   pull_policy: always
-  #   container_name: todo-service
-  #   env_file:
-  #     - ./.env
-  #   environment:
-  #     - PG_DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/books_catalog_db
-  #   ports:
-  #     - "8080:8000"
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #   networks:
-  #     - books_catalog_network
+  books-catalog-service:
+    # image: nanku/books-catalog:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: always
+    pull_policy: always
+    container_name: books-catalog-service
+    env_file:
+      - ./.env
+    environment:
+      - PG_DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/books_catalog_db
+    ports:
+      - "8080:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - books_catalog_network
 
 volumes:
   postgres_data:

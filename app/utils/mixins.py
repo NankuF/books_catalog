@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, DateTime, Select, select
+from sqlalchemy import Boolean, DateTime
 from sqlalchemy.orm import Mapped, mapped_column
 
 
@@ -18,15 +18,6 @@ class IsActiveMixin:
     """
 
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
-
-    @classmethod
-    def get_active(cls) -> Select:
-        """
-        Возвращает запрос select, отфильтрованный по активным записям.
-        Не выполняет запрос, только формирует его.
-        Использование: session.scalars(User.get_active())
-        """
-        return select(cls).where(cls.is_active)
 
 
 class TimestampMixin:

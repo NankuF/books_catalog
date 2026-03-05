@@ -8,7 +8,9 @@ dependencies = [
     "alembic>=1.18.4",
     "asyncpg>=0.31.0",
     "fastapi[standard]>=0.135.1",
+    "passlib>=1.7.4",
     "pydantic[email]>=2.12.5",
+    "pyjwt>=2.11.0",
     "python-dotenv>=1.2.2",
     "python-multipart>=0.0.22",
     "sqlalchemy>=2.0.48",
@@ -69,18 +71,23 @@ ignore = [
     "S101",     # Use of assert detected (assert полезен в тестах и Pydantic)
     "ASYNC109", # Async function definition with timeout (часто ложное срабатывание)
 ]
+# Список разрешенных "смешиваемых" символов Юникода, которые следует игнорировать при
+# применении RUF001, RUF002 и RUF003.
+allowed-confusables = [ "−", "ρ", "∗", "У", "З", "у", "з" ]
 
 # # Игнорирование правил для конкретных файлов
 [tool.ruff.lint.per-file-ignores]
 # Игнорировать неисопользуемые импорты в __init__.py (нужно для alembic)
 "__init__.py" = ["F401"]
 "app/migrations/env.py" = ["F401", "ERA001", "I001"]
+"app/scripts/*.py" = ["F401", "ERA001", "I001"]
 "alembic/versions/*.py" = ["E501"]
 "tests/**/*.py" = ["S101", "PLR2004"]
 # Игнорировать RUF002 во всех Python файлах (так как docstring везде на русском)
 "*.py" = ["RUF002"]
 # Игнорировать отсутствие импорта для моделей (подгружаются как "Book" в Base.metadata)
 "app/models/*.py" = ["F821"]
+"app/api/*.py" = ["B008"]
 
 [tool.ruff.lint.isort]
 # Группировка импортов: сначала стандартная библиотека, потом сторонние, потом локальные
