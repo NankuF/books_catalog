@@ -6,12 +6,15 @@ from sqlalchemy.orm import selectinload
 
 from app.database import get_async_session
 from app.models import Genre
-from app.schemas.genres import GenreCreateDTO, GenreDTO
+from app.models.books import Book
+from app.schemas.books import BookListDTO
+from app.schemas.genres import GenreCreateDTO, GenreDetailDTO
+from app.utils.counters import calc_review_stats
 
 router = APIRouter(prefix="/genres", tags=["genres"])
 
 
-@router.post("/", response_model=GenreDTO, status_code=status.HTTP_201_CREATED)
+@router.post("/", response_model=GenreDetailDTO, status_code=status.HTTP_201_CREATED)
 async def create_genre(
     payload: GenreCreateDTO,
     session: AsyncSession = Depends(get_async_session),
@@ -28,7 +31,7 @@ async def create_genre(
     return genre
 
 
-@router.get("/{genre_id}", response_model=GenreDTO, status_code=status.HTTP_200_OK)
+@router.get("/{genre_id}", response_model=GenreDetailDTO, status_code=status.HTTP_200_OK)
 async def get_genre(
     genre_id: PositiveInt,
     session: AsyncSession = Depends(get_async_session),
@@ -44,7 +47,7 @@ async def get_genre(
     return genre
 
 
-@router.get("/", response_model=list[GenreDTO], status_code=status.HTTP_200_OK)
+@router.get("/", response_model=list[GenreDetailDTO], status_code=status.HTTP_200_OK)
 async def get_genres(
     session: AsyncSession = Depends(get_async_session),
 ):
@@ -57,7 +60,7 @@ async def get_genres(
     return genres
 
 
-@router.get("/{genre_id}/books", response_model=list[GenreDTO], status_code=status.HTTP_200_OK)
+@router.get("/{genre_id}/books", response_model=list[BookListDTO], status_code=status.HTTP_200_OK)
 async def get_genre_books(
     genre_id: PositiveInt,
     session: AsyncSession = Depends(get_async_session),
@@ -66,29 +69,40 @@ async def get_genre_books(
     Получить список книг определенного жанра.
     Используется для фильтрации книг по жанру.
     """
-    genre = await session.scalar(
-        select(Genre)
-        .where(Genre.is_active, Genre.id == genre_id)
-        .options(selectinload(Genre.books))
-    )
-    if not genre:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Genre not found or inactive.")
-
-    books = genre.books
-    return books
-
-
-@router.delete("/{genre_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_genre(
-    genre_id: PositiveInt,
-    session: AsyncSession = Depends(get_async_session),
-):
-    """
-    Удалить жанр.
-    """
     genre = await session.scalar(select(Genre).where(Genre.is_active, Genre.id == genre_id))
     if not genre:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Genre not found or inactive.")
 
-    genre.is_active = False
-    await session.commit()
+    books = (
+        await session.scalars(
+            select(Book)
+            .where(Book.is_active, Book.genres.any(Genre.id == genre_id))
+            .options(
+                selectinload(Book.authors),
+                selectinload(Book.tags),
+            )
+        )
+    ).all()
+    for book in books:
+        book.average_rating, book.reviews_count = await calc_review_stats(
+            session=session, book_id=book.id
+        )
+
+    return books
+
+
+# FIXME решить как удалять/скрывать связанные объекты
+# @router.delete("/{genre_id}", status_code=status.HTTP_204_NO_CONTENT)
+# async def delete_genre(
+#     genre_id: PositiveInt,
+#     session: AsyncSession = Depends(get_async_session),
+# ):
+#     """
+#     Удалить жанр.
+#     """
+#     genre = await session.scalar(select(Genre).where(Genre.is_active, Genre.id == genre_id))
+#     if not genre:
+#         raise HTTPException(status.HTTP_404_NOT_FOUND, "Genre not found or inactive.")
+
+#     genre.is_active = False
+#     await session.commit()

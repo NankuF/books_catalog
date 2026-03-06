@@ -38,7 +38,7 @@ check-uv:
 # Установка первичных зависимостей для FastAPI
 pre-deps:
 	@echo "Установка первичных зависимостей для FastAPI..."
-	@uv add --dev ruff
+	@uv add --dev ruff faker
 	@uv add \
 	uvicorn[standard] \
 	fastapi[standard] \

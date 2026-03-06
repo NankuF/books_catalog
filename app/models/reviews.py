@@ -2,7 +2,7 @@ from sqlalchemy import ForeignKey, Integer, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
-from app.utils.mixins import IdMixin, IsActiveMixin, TimestampMixin
+from app.utils.model_mixins import IdMixin, IsActiveMixin, TimestampMixin
 
 
 class Review(Base, IdMixin, IsActiveMixin, TimestampMixin):

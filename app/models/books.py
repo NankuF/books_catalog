@@ -3,7 +3,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 from app.models.associations import authors_books, books_genres, books_tags
-from app.utils.mixins import IdMixin, IsActiveMixin, TimestampMixin
+from app.utils.model_mixins import IdMixin, IsActiveMixin, TimestampMixin
 
 
 class Book(Base, IdMixin, TimestampMixin, IsActiveMixin):

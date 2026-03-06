@@ -1,52 +1,68 @@
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, PositiveInt
+from pydantic import BaseModel, ConfigDict, Field, PositiveInt
 
-from app.schemas.authors import AuthorDTO
-from app.schemas.genres import GenreDTO
+from app.schemas.authors import AuthorDetailDTO, AuthorListDTO
+from app.schemas.genres import GenreDetailDTO, GenreListDTO
+from app.schemas.reviews import ReviewDetailDTO
+from app.schemas.tags import TagDetailDTO, TagListDTO
+from app.utils.schema_mixins import CommonMixin, IdMixin
 
 
 class BookBase(BaseModel):
-    title: str = Field(description="ФИО")
+    """Базовая схема для наследования."""
+
+    title: str = Field(description="Название")
     description: str = Field(default="", description="Описание")
     series: str = Field(description="Серия")
     filepath: str = Field(description="Путь до файла")
+
+
+class BookCreateDTO(BookBase):
+    """Схема для создания книги."""
+
     author_ids: list[PositiveInt] = Field(description="Авторы")
     genre_ids: list[PositiveInt] = Field(description="Жанры")
 
 
-class BookCreateDTO(BookBase):
-    pass
-
-class BookShortDTO(BaseModel):
-    id: PositiveInt = Field(description="Уникальный идентификатор")
-    created_at: AwareDatetime = Field(description="Дата и время создания в UTC")
-    updated_at: AwareDatetime = Field(description="Дата и время обновления в UTC")
-    is_active: bool = Field(description="Активность")
-
-    model_config = ConfigDict(from_attributes=True)
-
-    title: str = Field(description="ФИО")
-    description: str = Field(default="", description="Описание")
-    series: str = Field(description="Серия")
-    filepath: str = Field(description="Путь до файла")
-
-class BookDTO(BaseModel):
-    id: PositiveInt = Field(description="Уникальный идентификатор")
-    created_at: AwareDatetime = Field(description="Дата и время создания в UTC")
-    updated_at: AwareDatetime = Field(description="Дата и время обновления в UTC")
-    is_active: bool = Field(description="Активность")
-
-    model_config = ConfigDict(from_attributes=True)
-
-    title: str = Field(description="ФИО")
-    description: str = Field(default="", description="Описание")
-    series: str = Field(description="Серия")
-    filepath: str = Field(description="Путь до файла")
-    authors: list[AuthorDTO] = Field(description="Авторы")
-    genres: list[GenreDTO] = Field(description="Жанры")
-
-
+# FIXME
 class BookPutUpdateDTO(BookBase):
+    """Схема для полного обновления книги, без связей."""
+
     pass
+
+
+class BookListDTO(BaseModel, IdMixin):
+    """Cхема для отображения книги в списке."""
+
+    title: str = Field(description="Название")
+    series: str = Field(description="Серия")
+    reviews_count: int = Field(ge=0, description="Кол-во отзывов")
+    average_rating: float = Field(ge=0, description="Средний рейтинг")
+    authors: list[AuthorListDTO] = Field(description="Авторы")
+    tags: list[TagListDTO] = Field(description="Тэги")
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# TODO возможно стоит возвращать жанры в BookListDTO и избавиться от AuthorBookListDTO
+class AuthorBookListDTO(BookListDTO):
+    """Cхема для отображения книги в списке автора."""
+
+    genres: list[GenreListDTO] = Field(description="Жанры")
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class BookDetailDTO(BookBase, CommonMixin):
+    """Полная схема книги."""
+
+    reviews_count: int = Field(ge=0, description="Кол-во отзывов")
+    average_rating: float = Field(ge=0, description="Средний рейтинг")
+    authors: list[AuthorDetailDTO] = Field(description="Авторы")
+    genres: list[GenreDetailDTO] = Field(description="Жанры")
+    tags: list[TagDetailDTO] = Field(description="Тэги")
+    reviews: list[ReviewDetailDTO] = Field(description="Отзывы")
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 # TODO сделать
