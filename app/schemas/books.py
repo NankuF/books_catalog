@@ -1,9 +1,9 @@
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt
 
-from app.schemas.authors import AuthorDetailDTO, AuthorListDTO
-from app.schemas.genres import GenreDetailDTO, GenreListDTO
+from app.schemas.authors import AuthorDetailDTO, AuthorListBase
+from app.schemas.genres import GenreDetailDTO, GenreListBase
 from app.schemas.reviews import ReviewDetailDTO
-from app.schemas.tags import TagDetailDTO, TagListDTO
+from app.schemas.tags import TagDetailDTO, TagListBase
 from app.utils.schema_mixins import CommonMixin, IdMixin, OffetBasedPaginationMixin
 
 
@@ -37,9 +37,9 @@ class BookListBase(BaseModel, IdMixin):
     series: str = Field(description="Серия")
     reviews_count: int = Field(ge=0, description="Кол-во отзывов")
     average_rating: float = Field(ge=0, description="Средний рейтинг")
-    authors: list[AuthorListDTO] = Field(description="Авторы")
-    genres: list[GenreListDTO] = Field(description="Жанры")
-    tags: list[TagListDTO] = Field(description="Тэги")
+    authors: list[AuthorListBase] = Field(description="Авторы")
+    genres: list[GenreListBase] = Field(description="Жанры")
+    tags: list[TagListBase] = Field(description="Тэги")
 
 
 class BookListDTO(BaseModel, OffetBasedPaginationMixin):

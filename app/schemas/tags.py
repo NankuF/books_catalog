@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.utils.schema_mixins import CommonMixin, IdMixin
+from app.utils.schema_mixins import CommonMixin, IdMixin, OffetBasedPaginationMixin
 
 
 class TagBase(BaseModel):
@@ -9,8 +9,14 @@ class TagBase(BaseModel):
     title: str = Field(description="Название")
 
 
-class TagListDTO(TagBase, IdMixin):
+class TagListBase(TagBase, IdMixin):
     """Cхема для отображения тэга в списке, без связей."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class TagListDTO(BaseModel, OffetBasedPaginationMixin):
+    """Cхема для отображения списка тэгов, без связей."""
 
     model_config = ConfigDict(from_attributes=True)
 
