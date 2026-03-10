@@ -8,7 +8,7 @@ from app.database import get_async_session
 from app.models import Genre
 from app.models.books import Book
 from app.schemas.books import BookListDTO
-from app.schemas.genres import GenreCreateDTO, GenreDetailDTO
+from app.schemas.genres import GenreCreateDTO, GenreDetailDTO, GenreListDTO
 from app.utils.counters import calc_review_stats
 
 router = APIRouter(prefix="/genres", tags=["genres"])
@@ -47,17 +47,25 @@ async def get_genre(
     return genre
 
 
-@router.get("/", response_model=list[GenreDetailDTO], status_code=status.HTTP_200_OK)
+@router.get("/", response_model=GenreListDTO, status_code=status.HTTP_200_OK)
 async def get_genres(
     session: AsyncSession = Depends(get_async_session),
+    page: PositiveInt = Query(1, ge=1),
+    page_size: PositiveInt = Query(1, ge=1, le=100),
 ):
     """
     Получить список жанров.
     Используется для отображения каталога.
     """
-    genres = (await session.scalars(select(Genre).where(Genre.is_active))).all()
+    total_genres = await session.scalar(select(func.count()).where(Genre.is_active))
 
-    return genres
+    genres = (
+        await session.scalars(
+            select(Genre).where(Genre.is_active).offset((page - 1) * page_size).limit(page_size)
+        )
+    ).all()
+
+    return {"items": genres, "total": total_genres, "page": page, "page_size": page_size}
 
 
 @router.get("/{genre_id}/books", response_model=BookListDTO, status_code=status.HTTP_200_OK)

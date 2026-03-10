@@ -52,18 +52,25 @@ async def create_author(
 #     return author
 
 
-@router.get("/", response_model=list[AuthorListDTO], status_code=status.HTTP_200_OK)
+@router.get("/", response_model=AuthorListDTO, status_code=status.HTTP_200_OK)
 async def get_authors(
     session: AsyncSession = Depends(get_async_session),
+    page: PositiveInt = Query(1, ge=1),
+    page_size: PositiveInt = Query(1, ge=1, le=100),
 ):
     """
     Получить список всех авторов.
     Может пригодиться для поиска по авторам.
     """
-    # BUG нужна пагинация
-    authors = (await session.scalars(select(Author).where(Author.is_active))).all()
+    total_authors = await session.scalar(select(func.count()).where(Author.is_active))
 
-    return authors
+    authors = (
+        await session.scalars(
+            select(Author).where(Author.is_active).offset((page - 1) * page_size).limit(page_size)
+        )
+    ).all()
+
+    return {"items": authors, "total": total_authors, "page": page, "page_size": page_size}
 
 
 @router.get("/{author_id}", response_model=AuthorDetailDTO, status_code=status.HTTP_200_OK)

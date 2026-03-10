@@ -4,7 +4,7 @@ from app.schemas.authors import AuthorDetailDTO, AuthorListDTO
 from app.schemas.genres import GenreDetailDTO, GenreListDTO
 from app.schemas.reviews import ReviewDetailDTO
 from app.schemas.tags import TagDetailDTO, TagListDTO
-from app.utils.schema_mixins import CommonMixin, IdMixin
+from app.utils.schema_mixins import CommonMixin, IdMixin, OffetBasedPaginationMixin
 
 
 class BookBase(BaseModel):
@@ -42,13 +42,10 @@ class BookListBase(BaseModel, IdMixin):
     tags: list[TagListDTO] = Field(description="Тэги")
 
 
-class BookListDTO(BaseModel):
+class BookListDTO(BaseModel, OffetBasedPaginationMixin):
     """Cхема для отображения списка книг с пагинацией."""
 
-    items: list[BookListBase] = Field(description="Книги для текущей страницы")
-    total: int = Field(description="Общее количество книг")
-    page: int = Field(ge=1, description="Номер текущей страницы")
-    page_size: int = Field(ge=1, description="Количество книг на странице")
+    items: list[BookListBase] = Field(description="Список книг для текущей страницы")
 
     model_config = ConfigDict(from_attributes=True)
 

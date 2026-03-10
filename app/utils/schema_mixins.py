@@ -30,3 +30,11 @@ class CommonMixin(IdMixin, IsActiveMixin, TimestampMixin):
     """Общие поля для всех DTO."""
 
     pass
+
+
+class OffetBasedPaginationMixin:
+    """Миксис для offset-based пагинации."""
+
+    total: int = Field(description="Общее количество объектов")
+    page: int = Field(ge=1, description="Номер текущей страницы")
+    page_size: int = Field(ge=1, description="Количество объектов на странице")

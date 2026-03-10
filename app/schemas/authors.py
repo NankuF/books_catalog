@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.utils.schema_mixins import CommonMixin, IdMixin
+from app.utils.schema_mixins import CommonMixin, IdMixin, OffetBasedPaginationMixin
 
 
 class AuthorBase(BaseModel):
@@ -24,10 +24,16 @@ class AuthorUpdateDTO(BaseModel):
     description: str | None = Field(default=None, description="Описание")
 
 
-class AuthorListDTO(BaseModel, IdMixin):
-    """Cхема для отображения автора в списке, без связей."""
+class AuthorListBase(BaseModel, IdMixin):
+    """Базовая модель для отображения автора в списке."""
 
     name: str = Field(description="ФИО")
+
+
+class AuthorListDTO(BaseModel, OffetBasedPaginationMixin):
+    """Cхема для отображения списка авторов, без связей."""
+
+    items: list[AuthorListBase] = Field(description="Список авторов для текущей страницы")
 
     model_config = ConfigDict(from_attributes=True)
 

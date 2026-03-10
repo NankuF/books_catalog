@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.utils.schema_mixins import CommonMixin, IdMixin
+from app.utils.schema_mixins import CommonMixin, IdMixin, OffetBasedPaginationMixin
 
 
 class GenreBase(BaseModel):
@@ -22,8 +22,16 @@ class GenreUpdateDTO(GenreBase):
     pass
 
 
-class GenreListDTO(GenreBase, IdMixin):
+class GenreListBase(GenreBase, IdMixin):
+    """Базовая модель для отображения жанра в списке."""
+
+    pass
+
+
+class GenreListDTO(BaseModel, OffetBasedPaginationMixin):
     """Cхема для отображения жанра в списке, без связей."""
+
+    items: list[GenreListBase] = Field(description="Список жанров для текущей страницы")
 
     model_config = ConfigDict(from_attributes=True)
 
