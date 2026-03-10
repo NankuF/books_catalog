@@ -1,6 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import PositiveInt
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -8,7 +8,7 @@ from app.database import get_async_session
 from app.models.authors import Author
 from app.models.books import Book
 from app.schemas.authors import AuthorCreateDTO, AuthorDetailDTO, AuthorListDTO
-from app.schemas.books import AuthorBookListDTO
+from app.schemas.books import BookListDTO
 from app.utils.counters import calc_review_stats
 
 router = APIRouter(prefix="/authors", tags=["authors"])
@@ -83,11 +83,11 @@ async def get_author(
 
 
 # TODO Используй кэш для GET запроса книг, тк книги у автора меняются редко
-@router.get(
-    "/{author_id}/books", response_model=list[AuthorBookListDTO], status_code=status.HTTP_200_OK
-)
+@router.get("/{author_id}/books", response_model=BookListDTO, status_code=status.HTTP_200_OK)
 async def get_author_books(
     author_id: PositiveInt,
+    page: PositiveInt = Query(1, ge=1),
+    page_size: PositiveInt = Query(1, ge=1, le=100),
     session: AsyncSession = Depends(get_async_session),
 ):
     """
@@ -98,22 +98,31 @@ async def get_author_books(
     if not author:
         raise HTTPException(status.HTTP_404_NOT_FOUND, AUTHOR_NOT_FOUND)
 
+    where_permissions = [Book.is_active, Book.authors.any(Author.id == author_id)]
+
+    total_books = await session.scalar(select(func.count(Book.id)).where(*where_permissions)) or 0
+
     books = (
         await session.scalars(
             select(Book)
-            .where(Book.is_active, Book.authors.any(Author.id == author_id))
+            .where(*where_permissions)
             .options(
                 selectinload(Book.authors),
                 selectinload(Book.tags),
                 selectinload(Book.genres),
             )
+            .order_by(Book.id)
+            .offset((page - 1) * page_size)
+            .limit(page_size)
         )
     ).all()
-    for book in books:
-        book.average_rating, book.reviews_count = await calc_review_stats(
-            session=session, book_id=book.id
-        )
-    return books
+
+    if books:
+        stats_map = await calc_review_stats(session=session, book_ids=[book.id for book in books])
+        for book in books:
+            book.average_rating, book.reviews_count = stats_map.get(book.id, (0.0, 0))
+
+    return {"items": books, "total": total_books, "page": page, "page_size": page_size}
 
 
 # FIXME решить как удалять/скрывать связанные объекты
