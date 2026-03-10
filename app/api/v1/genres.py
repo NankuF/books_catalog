@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import PositiveInt
-from sqlalchemy import func, select
+from sqlalchemy import asc, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -57,7 +57,7 @@ async def get_genres(
     Получить список жанров.
     Используется для отображения каталога.
     """
-    total_genres = await session.scalar(select(func.count()).where(Genre.is_active))
+    total_genres = await session.scalar(select(func.count(Genre.id)).where(Genre.is_active))
 
     genres = (
         await session.scalars(
@@ -73,6 +73,7 @@ async def get_genre_books(
     genre_id: PositiveInt,
     page: PositiveInt = Query(1, ge=1),
     page_size: PositiveInt = Query(1, ge=1, le=100),
+    newest: bool = Query(True, description="Сначала новые"),
     session: AsyncSession = Depends(get_async_session),
 ):
     """
@@ -83,20 +84,23 @@ async def get_genre_books(
     if not genre:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Genre not found or inactive.")
 
-    where_permissions = [Book.is_active, Book.genres.any(Genre.id == genre_id)]
+    where_criteria = (Book.is_active, Book.genres.any(Genre.id == genre_id))
+    order_criteria = (
+        (desc(Book.created_at), desc(Book.id)) if newest else (asc(Book.created_at), asc(Book.id))
+    )
 
-    total_books = await session.scalar(select(func.count(Book.id)).where(*where_permissions)) or 0
+    total_books = await session.scalar(select(func.count(Book.id)).where(*where_criteria)) or 0
 
     books = (
         await session.scalars(
             select(Book)
-            .where(*where_permissions)
+            .where(*where_criteria)
             .options(
                 selectinload(Book.authors),
                 selectinload(Book.tags),
                 selectinload(Book.genres),
             )
-            .order_by(Book.id)
+            .order_by(*order_criteria)
             .offset((page - 1) * page_size)
             .limit(page_size)
         )

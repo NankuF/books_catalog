@@ -62,7 +62,7 @@ async def get_authors(
     Получить список всех авторов.
     Может пригодиться для поиска по авторам.
     """
-    total_authors = await session.scalar(select(func.count()).where(Author.is_active))
+    total_authors = await session.scalar(select(func.count(Author.id)).where(Author.is_active))
 
     authors = (
         await session.scalars(
@@ -105,14 +105,14 @@ async def get_author_books(
     if not author:
         raise HTTPException(status.HTTP_404_NOT_FOUND, AUTHOR_NOT_FOUND)
 
-    where_permissions = [Book.is_active, Book.authors.any(Author.id == author_id)]
+    where_criteria = (Book.is_active, Book.authors.any(Author.id == author_id))
 
-    total_books = await session.scalar(select(func.count(Book.id)).where(*where_permissions)) or 0
+    total_books = await session.scalar(select(func.count(Book.id)).where(*where_criteria)) or 0
 
     books = (
         await session.scalars(
             select(Book)
-            .where(*where_permissions)
+            .where(*where_criteria)
             .options(
                 selectinload(Book.authors),
                 selectinload(Book.tags),

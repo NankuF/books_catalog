@@ -1,6 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import PositiveInt
-from sqlalchemy import select
+from sqlalchemy import asc, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -8,7 +8,7 @@ from app.database import get_async_session
 from app.models import Book
 from app.models.authors import Author
 from app.models.genres import Genre
-from app.schemas.books import BookCreateDTO, BookDetailDTO
+from app.schemas.books import BookCreateDTO, BookDetailDTO, BookListDTO
 from app.utils.counters import calc_review_stats
 
 router = APIRouter(prefix="/books", tags=["books"])
@@ -83,3 +83,42 @@ async def get_book(
     )
 
     return book
+
+
+@router.get("/", response_model=BookListDTO, status_code=status.HTTP_200_OK)
+async def get_all_books(
+    session: AsyncSession = Depends(get_async_session),
+    page: PositiveInt = Query(1, ge=1),
+    page_size: PositiveInt = Query(1, ge=1, le=100),
+    newest: bool = Query(True, description="Сначала новые"),
+):
+    """Список книг."""
+
+    where_criteria = (Book.is_active,)
+    order_criteria = (
+        (desc(Book.created_at), desc(Book.id)) if newest else (asc(Book.created_at), asc(Book.id))
+    )
+
+    total_books = await session.scalar(select(func.count(Book.id)).where(*where_criteria))
+
+    books = (
+        await session.scalars(
+            select(Book)
+            .where(*where_criteria)
+            .options(
+                selectinload(Book.genres),
+                selectinload(Book.authors),
+                selectinload(Book.tags),
+                selectinload(Book.reviews),
+            )
+            .order_by(*order_criteria)
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+    ).all()
+
+    stats_map = await calc_review_stats(session, book_ids=[book.id for book in books])
+    for book in books:
+        book.average_rating, book.reviews_count = stats_map.get(book.id, (0.0, 0))
+
+    return {"items": books, "total": total_books, "page": page, "page_size": page_size}

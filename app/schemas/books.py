@@ -4,7 +4,7 @@ from app.schemas.authors import AuthorDetailDTO, AuthorListBase
 from app.schemas.genres import GenreDetailDTO, GenreListBase
 from app.schemas.reviews import ReviewDetailDTO
 from app.schemas.tags import TagDetailDTO, TagListBase
-from app.utils.schema_mixins import CommonMixin, IdMixin, OffetBasedPaginationMixin
+from app.utils.schema_mixins import CommonMixin, OffetBasedPaginationMixin
 
 
 class BookBase(BaseModel):
@@ -30,7 +30,7 @@ class BookPutUpdateDTO(BookBase):
     pass
 
 
-class BookListBase(BaseModel, IdMixin):
+class BookListBase(BaseModel, CommonMixin):
     """Базовая модель для отображения книги в списке."""
 
     title: str = Field(description="Название")

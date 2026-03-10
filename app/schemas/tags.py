@@ -18,6 +18,7 @@ class TagListBase(TagBase, IdMixin):
 class TagListDTO(BaseModel, OffetBasedPaginationMixin):
     """Cхема для отображения списка тэгов, без связей."""
 
+    items: list[TagListBase] = Field(description="Список тэгов для текущей страницы")
     model_config = ConfigDict(from_attributes=True)
 
 
