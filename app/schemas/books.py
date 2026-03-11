@@ -34,6 +34,7 @@ class BookListBase(BaseModel, CommonMixin):
     """Базовая модель для отображения книги в списке."""
 
     title: str = Field(description="Название")
+    description: str = Field(default="", description="Описание")
     series: str = Field(description="Серия")
     reviews_count: int = Field(ge=0, description="Кол-во отзывов")
     average_rating: float = Field(ge=0, description="Средний рейтинг")

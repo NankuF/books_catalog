@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import PositiveInt
-from sqlalchemy import asc, desc, func, select
+from sqlalchemy import asc, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -91,18 +91,57 @@ async def get_all_books(
     page: PositiveInt = Query(1, ge=1),
     page_size: PositiveInt = Query(1, ge=1, le=100),
     newest: bool = Query(True, description="Сначала новые"),
+    search: str | None = Query(None, min_length=1, description="Поиск по названию/описанию"),
 ):
     """Список книг."""
 
-    where_criteria = (Book.is_active,)
+    where_criteria = [Book.is_active.is_(True)]
     order_criteria = (
         (desc(Book.created_at), desc(Book.id)) if newest else (asc(Book.created_at), asc(Book.id))
     )
 
-    total_books = await session.scalar(select(func.count(Book.id)).where(*where_criteria))
+    # Базовый запрос total
+    total_stmt = select(func.count()).select_from(Book).where(*where_criteria)
+    rank_col = None
+    if search is not None:
+        search_value = search.strip()
+        if search_value:
+            # строим два tsquery для одной и той же фразы
+            ts_query_en = func.websearch_to_tsquery('english', search_value)
+            ts_query_ru = func.websearch_to_tsquery('russian', search_value)
+            # Ищем совпадение в любой конфигурации и добавляем в общий фильтр
+            ts_match_any = or_(
+                Book.tsv_en.op('@@')(ts_query_en),
+                Book.tsv_ru.op('@@')(ts_query_ru),
+            )
+            where_criteria.append(ts_match_any)
+            # берем ранг максимальный из двух
+            rank_col = func.greatest(
+                func.ts_rank_cd(Book.tsv_en, ts_query_en),
+                func.ts_rank_cd(Book.tsv_ru, ts_query_ru),
+            ).label("rank")
+            # total с учётом полнотекстового фильтра
+            total_stmt = select(func.count()).select_from(Book).where(*where_criteria)
 
-    books = (
-        await session.scalars(
+    total_books = await session.scalar(total_stmt) or 0
+
+    # Основной запрос (если есть поиск — добавим ранг в выборку и сортировку)
+    if rank_col is not None:
+        books_stmt = (
+            select(Book, rank_col)
+            .where(*where_criteria)
+            .options(
+                selectinload(Book.genres),
+                selectinload(Book.authors),
+                selectinload(Book.tags),
+                selectinload(Book.reviews),
+            )
+            .order_by(desc(rank_col), *order_criteria)
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+    else:
+        books_stmt = (
             select(Book)
             .where(*where_criteria)
             .options(
@@ -115,7 +154,8 @@ async def get_all_books(
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
-    ).all()
+
+    books = (await session.scalars(books_stmt)).all()
 
     stats_map = await calc_review_stats(session, book_ids=[book.id for book in books])
     for book in books:
