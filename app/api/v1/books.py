@@ -78,9 +78,10 @@ async def get_book(
     if not book:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Book not found or inactive")
 
-    book.average_rating, book.reviews_count = await calc_review_stats(
-        session=session, book_id=book.id
+    result = await calc_review_stats(
+        session=session, book_ids=[book.id]
     )
+    book.average_rating, book.reviews_count = result[book.id]
 
     return book
 

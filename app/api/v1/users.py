@@ -22,7 +22,7 @@ async def create_user(
         await session.scalars(select(User).where(User.is_active, User.email == payload.email))
     ).first()
     if user:
-        raise HTTPException(status.HTTP_400_BAD_REQUEsST, "User already exists.")
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "User already exists.")
 
     new_user = User(
         email=payload.email, hashed_password=hash_password(payload.password), role=payload.role
